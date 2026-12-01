@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://levels/alderwick/architecture.gd" id="1_arch"]
+[ext_resource type="Script" path="res://levels/alderwick/gallery_floors.gd" id="2_floor"]
+[ext_resource type="Script" path="res://levels/alderwick/grounds.gd" id="3_garden"]
+[ext_resource type="Script" path="res://levels/alderwick/loading_truck.gd" id="4_truck"]
+
+[node name="AlderwickMuseum" type="Node3D"]
+metadata/static_baked = true
+
+[node name="MuseumGrounds" type="Node3D" parent="."]
+script = ExtResource("3_garden")
+
+[node name="GalleryFloors" type="Node3D" parent="."]
+script = ExtResource("2_floor")
+
+[node name="MuseumArchitecture" type="Node3D" parent="."]
+script = ExtResource("1_arch")
+
+[node name="LoadingTruck" type="Node3D" parent="."]
+script = ExtResource("4_truck")
