@@ -3,6 +3,7 @@ extends RefCounted
 
 const Geo = preload("res://art/geometry.gd")
 const Form = preload("res://art/models/model_tools.gd")
+const Sculpt = preload("res://art/models/display_sculpt.gd")
 const INK := Color("#293842")
 const GOLD := Color("#dbaf60")
 const CREAM := Color("#f7e3b9")
@@ -20,24 +21,63 @@ static func build(kind: String, p: Node3D) -> void:
 
 
 static func _amphora(p: Node3D) -> void:
-	var clay := Color("#bd5746")
-	Geo.cylinder(p, Vector3(0.0, 0.066, 0.0), 0.225, 0.18, 0.132, GOLD)
-	Geo.cylinder(p, Vector3(0.0, 0.268, 0.0), 0.145, 0.305, 0.275, clay)
-	Geo.ellipsoid(p, Vector3(0.0, 0.49, 0.0), Vector3(0.329, 0.271, 0.329), clay, 14, 7)
-	Geo.cylinder(p, Vector3(0.0, 0.735, 0.0), 0.248, 0.123, 0.224, clay)
-	Geo.cylinder(p, Vector3(0.0, 0.915, 0.0), 0.126, 0.155, 0.16, clay)
-	Form.ring(p, Vector3(0.0, 0.995, 0.0), 0.154, 0.031, GOLD)
-	Geo.cylinder(p, Vector3(0.0, 0.991, 0.0), 0.127, 0.127, 0.016, INK)
+	var pot := Sculpt.new()
+	var clay := Color("#bd6049")
+	var umber := Color("#6e433c")
+	var black_slip := Color("#413b41")
+	var ochre := Color("#d69664")
+	# The contour turns back down inside the mouth, leaving a real rolled lip.
+	var profile: Array[Vector2] = [
+		Vector2(0.202, 0), Vector2(0.222, 0.023), Vector2(0.219, 0.055), Vector2(0.174, 0.076),
+		Vector2(0.13, 0.105), Vector2(0.123, 0.142), Vector2(0.154, 0.192), Vector2(0.255, 0.293),
+		Vector2(0.312, 0.374), Vector2(0.325, 0.40), Vector2(0.33, 0.421), Vector2(0.33, 0.55),
+		Vector2(0.328, 0.569), Vector2(0.318, 0.59), Vector2(0.305, 0.621), Vector2(0.275, 0.681),
+		Vector2(0.222, 0.735), Vector2(0.157, 0.777), Vector2(0.125, 0.805), Vector2(0.115, 0.848),
+		Vector2(0.119, 0.907), Vector2(0.139, 0.941), Vector2(0.169, 0.953), Vector2(0.183, 0.971),
+		Vector2(0.181, 0.994), Vector2(0.165, 1.013), Vector2(0.133, 1.013), Vector2(0.117, 0.996),
+		Vector2(0.103, 0.959), Vector2(0.085, 0.892)]
+	var bands: Array[Color] = [umber, black_slip, ochre, umber, clay, ochre, clay, clay, black_slip,
+		CREAM, black_slip, CREAM, black_slip, clay, clay, clay, clay, ochre, clay, clay,
+		clay, umber, ochre, clay, ochre, CREAM, ochre, umber, black_slip]
+	var previous := Sculpt.ring(Vector3.ZERO, Vector2.ONE * profile[0].x, 24)
+	pot.cap(previous, Vector3.ZERO, umber, false)
+	for i in range(1, profile.size()):
+		var ring := Sculpt.ring(Vector3.UP * profile[i].y, Vector2.ONE * profile[i].x, 24)
+		pot.band(previous, ring, [bands[i - 1]])
+		previous = ring
+	pot.cap(previous, Vector3.UP * 0.892, black_slip)
+	# Each lozenge straddles two facets of the belly's painted band.
+	for i in 8:
+		var angle := TAU * i / 8.0
+		var step := TAU / 24.0
+		var center := Vector3(cos(angle) * 0.3315, 0.4855, sin(angle) * 0.3315)
+		var left := Vector3(cos(angle - step) * 0.3315, 0.4855, sin(angle - step) * 0.3315)
+		var right := Vector3(cos(angle + step) * 0.3315, 0.4855, sin(angle + step) * 0.3315)
+		var high := center + Vector3.UP * 0.054
+		var low := center - Vector3.UP * 0.054
+		pot.triangle(left, high, low, ochre)
+		pot.triangle(low, high, right, CREAM)
 	for side: float in [-1.0, 1.0]:
-		var handle := Form.ring(p, Vector3(side * 0.256, 0.735, 0.0), 0.142, 0.036, clay, Vector3(90.0, 0.0, 0.0))
-		handle.scale = Vector3(0.85, 1.0, 1.24)
-	Form.ring(p, Vector3(0.0, 0.50, 0.0), 0.323, 0.014, CREAM)
-	Form.ring(p, Vector3(0.0, 0.405, 0.0), 0.306, 0.015, CREAM)
-	for i in range(12):
-		var angle := TAU * i / 12.0
-		var mark: MeshInstance3D = Geo.box(p, Vector3(sin(angle) * 0.319, 0.452, cos(angle) * 0.319), Vector3(0.048, 0.053, 0.014), GOLD)
-		mark.rotation.y = angle
-		mark.rotate_object_local(Vector3.FORWARD, 0.62)
+		_amphora_handle(pot, side, clay)
+	pot.finish(p, "PaintedAmphora")
+
+
+static func _amphora_handle(pot: Sculpt, side: float, clay: Color) -> void:
+	var profile: Array[Vector2] = [Vector2(0.12, 0.918), Vector2(0.205, 0.945), Vector2(0.282, 0.937),
+		Vector2(0.345, 0.902), Vector2(0.385, 0.854), Vector2(0.396, 0.803), Vector2(0.377, 0.751),
+		Vector2(0.324, 0.704), Vector2(0.249, 0.66)]
+	var previous := PackedVector3Array()
+	for i in profile.size():
+		var center := Vector3(side * profile[i].x, profile[i].y, 0)
+		var tangent := profile[mini(i + 1, profile.size() - 1)] - profile[maxi(0, i - 1)]
+		var normal := Vector3(tangent.y, -side * tangent.x, 0).normalized()
+		var ring := PackedVector3Array()
+		for j in 8:
+			var angle := j * TAU / 8
+			ring.append(center + normal * (cos(angle) * 0.027) + Vector3.BACK * (sin(angle) * 0.047))
+		if i > 0:
+			pot.band(previous, ring, [clay, clay, Color("#c8805b"), clay, clay, clay, Color("#95513f"), clay])
+		previous = ring
 
 
 static func _bust(p: Node3D) -> void:
