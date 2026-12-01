@@ -4,6 +4,7 @@ signal start_requested
 signal resume_requested
 signal retry_requested
 signal mute_requested
+signal courier_requested
 
 const Ink = preload("res://ui/dispatch_ink.gd")
 const TicketButton = preload("res://ui/dispatch_button.gd")
@@ -17,15 +18,20 @@ var best := 0.0
 var record := false
 var muted := false
 var gamepad := false
+var is_pony := false
 var primary_button := TicketButton.new()
+var porter_button := TicketButton.new()
+var pony_button := TicketButton.new()
 var restart_button := TicketButton.new()
 var sound_button := TicketButton.new()
 
 
 func _ready() -> void:
-	for button in [primary_button, restart_button, sound_button]:
+	for button in [primary_button, porter_button, pony_button, restart_button, sound_button]:
 		add_child(button)
 	primary_button.pressed.connect(_primary_pressed)
+	porter_button.pressed.connect(_choose_courier.bind(false))
+	pony_button.pressed.connect(_choose_courier.bind(true))
 	restart_button.pressed.connect(retry_requested.emit)
 	sound_button.pressed.connect(mute_requested.emit)
 	resized.connect(_layout)
@@ -49,6 +55,16 @@ func set_gamepad(value: bool) -> void:
 		_layout()
 
 
+func set_courier(value: bool) -> void:
+	is_pony = value
+	_layout()
+
+
+func _choose_courier(value: bool) -> void:
+	if visible and page == Page.TITLE and is_pony != value:
+		courier_requested.emit()
+
+
 func _primary_pressed() -> void:
 	match page:
 		Page.TITLE: start_requested.emit()
@@ -57,7 +73,7 @@ func _primary_pressed() -> void:
 
 
 func _card() -> Rect2:
-	var card_size := Vector2(372, 464)
+	var card_size := Vector2(372, 520)
 	if page == Page.PAUSE:
 		card_size = Vector2(342, 330)
 	elif page == Page.RECEIPT:
@@ -72,11 +88,19 @@ func _layout() -> void:
 	var card := _card()
 	restart_button.visible = page == Page.PAUSE
 	sound_button.visible = page == Page.PAUSE
-	var top := 392.0
+	pony_button.visible = page == Page.TITLE
+	porter_button.visible = page == Page.TITLE
+	var top := 448.0
 	var confirm_glyph := "accept" if gamepad else "enter"
 	match page:
 		Page.TITLE:
 			primary_button.configure("START SHIFT", confirm_glyph, "Start shift (Enter)", true)
+			porter_button.active = not is_pony
+			pony_button.active = is_pony
+			porter_button.configure("Museum porter", "check" if not is_pony else "", "Choose the museum porter")
+			pony_button.configure("Bramble the pony", "check" if is_pony else "", "Choose Bramble, the chestnut courier pony")
+			porter_button.place(Rect2(card.position + Vector2(22,304),Vector2(159,34)))
+			pony_button.place(Rect2(card.position + Vector2(189,304),Vector2(161,34)))
 		Page.PAUSE:
 			top = 190.0
 			primary_button.configure("BACK TO WORK", confirm_glyph, "Resume shift (Esc)", true)
@@ -146,12 +170,14 @@ func _draw_title() -> void:
 	Ink.text(self, Vector2(202, 241), "BEST SHIFT", Ink.BODY, 13, Ink.MUTED)
 	Ink.text(self, Vector2(202, 267), Ink.clock_str(best) if best > 0 else "—", Ink.DISPLAY, 29)
 	draw_line(Vector2(23, 280), Vector2(348, 280), Ink.RULE, 1.2)
-	_control_hint(Vector2(23, 291), "Stick" if gamepad else "WASD", 50, "Move")
-	_control_hint(Vector2(198, 291), "LB" if gamepad else "Shift", 42, "Sprint")
-	_control_hint(Vector2(23, 324), "A" if gamepad else "E", 27, "Grab / set down")
-	_control_hint(Vector2(198, 324), "X" if gamepad else "Space", 49, "Hold to throw")
-	_control_hint(Vector2(23, 357), "RB" if gamepad else "Tab", 37, "Locate cargo")
-	_control_hint(Vector2(198, 357), "Menu" if gamepad else "Esc", 42, "Pause")
+	Ink.text(self, Vector2(23, 299), "CHOOSE COURIER", Ink.BODY, 13, Ink.MUTED)
+	Ink.text(self, Vector2(204, 299), "Y  ·  Switch" if gamepad else "C  ·  Switch", Ink.BODY, 13, Ink.MUTED,143,HORIZONTAL_ALIGNMENT_RIGHT)
+	_control_hint(Vector2(23, 347), "Stick" if gamepad else "WASD", 50, "Move")
+	_control_hint(Vector2(198, 347), "LB" if gamepad else "Shift", 42, "Sprint")
+	_control_hint(Vector2(23, 380), "A" if gamepad else "E", 27, "Grab / set down")
+	_control_hint(Vector2(198, 380), "X" if gamepad else "Space", 49, "Hold to throw")
+	_control_hint(Vector2(23, 413), "RB" if gamepad else "Tab", 37, "Locate cargo")
+	_control_hint(Vector2(198, 413), "Menu" if gamepad else "Esc", 42, "Pause")
 
 
 func _control_hint(at: Vector2, key_name: String, width: float, instruction: String) -> void:

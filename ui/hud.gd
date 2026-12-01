@@ -6,6 +6,7 @@ signal resume_requested
 signal retry_requested
 signal mute_requested
 signal guide_requested
+signal courier_requested
 
 const Docket = preload("res://ui/shift_docket.gd")
 const Field = preload("res://ui/field_display.gd")
@@ -21,6 +22,7 @@ func _ready() -> void:
 	docket.resume_requested.connect(resume_requested.emit)
 	docket.retry_requested.connect(retry_requested.emit)
 	docket.mute_requested.connect(mute_requested.emit)
+	docket.courier_requested.connect(courier_requested.emit)
 	field.pause_requested.connect(pause_requested.emit)
 	field.mute_requested.connect(mute_requested.emit)
 	field.guide_requested.connect(guide_requested.emit)
@@ -42,11 +44,18 @@ func _resize() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and event.pressed:
 		_set_gamepad(true)
+		if event.button_index == JOY_BUTTON_Y and docket.visible and docket.page == Docket.Page.TITLE:
+			courier_requested.emit()
+			get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.38:
 		_set_gamepad(true)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		_set_gamepad(false)
-		if event.keycode == KEY_M:
+		var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
+		if key in [KEY_C, KEY_Y] and docket.visible and docket.page == Docket.Page.TITLE:
+			courier_requested.emit()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_M:
 			mute_requested.emit()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_R and docket.visible and docket.page == Docket.Page.PAUSE:
@@ -70,6 +79,10 @@ func show_title(total: int, best: float) -> void:
 	docket.total = total
 	docket.best = best
 	docket.open(Docket.Page.TITLE)
+
+
+func set_courier(use_pony: bool) -> void:
+	docket.set_courier(use_pony)
 
 
 func show_play() -> void:
