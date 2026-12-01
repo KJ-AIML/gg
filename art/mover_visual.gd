@@ -1,9 +1,7 @@
 @tool
-extends Node3D
+extends "res://art/courier_visual.gd"
 ## Animates in the porter's local +Z heading. Every stance sole is anchored in
 ## world space, so a player can steer, backpedal, or turn while holding cargo.
-
-signal footfall(point: Vector3, strength: float)
 
 const Sculpt = preload("res://art/porter/sculpt.gd")
 const THIGH_LENGTH := 0.38
@@ -174,11 +172,6 @@ func reach_for(center: Vector3, radius: float, strength: float) -> void:
 	_reach_center = center
 	var palm_height := to_local(center).y - radius * 0.48
 	_low_reach = 1.0 - smoothstep(0.42, 1.50, palm_height)
-
-
-func set_pose(speed_fraction: float, carrying: bool, charge: float, delta: float) -> void:
-	advance_pose(Vector3.BACK * maxf(0.0, speed_fraction) * 7.6, Vector3.ZERO, 0.0,
-			carrying, charge if charge > 0.0 else -1.0, 0.46, Vector3.UP, delta)
 
 
 func advance_pose(local_velocity: Vector3, local_acceleration: Vector3, turn_rate: float,

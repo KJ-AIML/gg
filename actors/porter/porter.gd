@@ -1,6 +1,9 @@
 extends CharacterBody3D
 
-const MoverVisual = preload("res://art/mover_visual.gd")
+signal footfall(world_point: Vector3, strength: float)
+
+const CourierVisual = preload("res://art/courier_visual.gd")
+const Bramble = preload("res://art/pony/bramble_visual.gd")
 const WALK_SPEED := 4.9
 const SPRINT_SPEED := 7.5
 const ACCELERATION := 36.0
@@ -11,8 +14,37 @@ var facing := Vector3.FORWARD
 var view_right := Vector3.RIGHT
 var view_down := Vector3.BACK
 var ground_velocity := Vector3.ZERO
+var is_pony := false
+var _pony: Bramble
 var _wanted_yaw := 0.0
-@onready var model: MoverVisual = $Model
+@onready var model: CourierVisual = $Model
+
+
+func _ready() -> void:
+	model.footfall.connect(footfall.emit)
+
+
+func set_courier(use_pony: bool) -> void:
+	if use_pony == is_pony:
+		return
+	var heading := model.rotation.y
+	if use_pony and _pony == null:
+		_pony = Bramble.new()
+		_pony.name = "Bramble"
+		add_child(_pony)
+		_pony.footfall.connect(footfall.emit)
+	model.hide()
+	model = _pony if use_pony else $Model
+	is_pony = use_pony
+	model.rotation.y = heading
+	model.show()
+	model.reset_pose()
+	model.reset_physics_interpolation()
+
+
+func set_cargo_support(height: float) -> void:
+	if is_pony:
+		_pony.cargo_support_height = height
 
 
 func reset_to(origin: Vector3, heading := Vector3(-0.22, 0.0, -1.0)) -> void:
