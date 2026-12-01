@@ -152,12 +152,19 @@ func _check_art() -> void:
 
 func _run() -> void:
 	_check_art()
-	profile = ProjectSettings.globalize_path("res://.godot/shift-integration-%d.cfg" % OS.get_process_id())
+	var temp_profile := FileAccess.create_temp(FileAccess.WRITE, "gallery-haul-test", "cfg", true)
+	if not _check(temp_profile != null, "The integration check requires a writable temporary directory"):
+		quit(1)
+		return
+	profile = temp_profile.get_path_absolute()
+	temp_profile.close()
 	shift = ShiftScene.instantiate()
 	shift.profile_path = profile
 	root.add_child(shift)
 	await _ticks(4)
 	_check(shift.mode == shift.Mode.TITLE and shift.exhibits.size() == 30, "The opening shift must have 30 exhibits")
+	await _tap(KEY_M)
+	_check(shift.muted, "The speaker shortcut should mute the shift")
 	await _tap(KEY_ENTER)
 	await _ticks(3)
 	_check(shift.mode == shift.Mode.PLAY and shift.elapsed > 0.0, "Enter should start the clock")
@@ -209,8 +216,8 @@ func _run() -> void:
 		restored.profile_path = profile
 		root.add_child(restored)
 		_check(is_equal_approx(restored.best, shift.best), "A new game instance should read the best time")
+		_check(restored.muted, "A new game instance should read the sound setting")
 		restored.queue_free()
-	shift.audio.set_muted(true)
 	shift.queue_free()
 	await _ticks(3)
 	if FileAccess.file_exists(profile):
