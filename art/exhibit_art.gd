@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 
 const Form = preload("res://art/models/model_tools.gd")

@@ -1,3 +1,4 @@
+@tool
 extends Node3D
 
 const Geo = preload("res://art/geometry.gd")

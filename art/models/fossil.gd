@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 
 const Geo = preload("res://art/geometry.gd")
@@ -7,6 +8,7 @@ const BONE := Color("#f3dfb5")
 const LIGHT := Color("#fff0cb")
 const JOINT := Color("#ceb58d")
 const ROOT := Color("#b89e78")
+const MODEL_SCALE := 1.18
 
 # The full skeleton is sculpted in one coordinate system. Each cargo origin
 # recenters its fragment, so adjacent joints meet exactly on the display.
@@ -25,7 +27,8 @@ const CENTERS := {
 
 
 static func build(kind: String, parent: Node3D) -> void:
-	var part := Form.group(parent, -Vector3(CENTERS[kind]))
+	var part := Form.group(parent, -Vector3(CENTERS[kind]) * MODEL_SCALE)
+	part.scale = Vector3.ONE * MODEL_SCALE
 	match kind:
 		"fossil_skull": _skull(part)
 		"fossil_neck": _neck(part)

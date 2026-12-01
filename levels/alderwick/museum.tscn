@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://levels/alderwick/loading_truck.gd" id="4_truck"]
 
 [node name="AlderwickMuseum" type="Node3D"]
-metadata/static_baked = true
 
 [node name="MuseumGrounds" type="Node3D" parent="."]
 script = ExtResource("3_garden")

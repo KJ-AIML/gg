@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 
 const Fossil = preload("res://art/models/fossil.gd")
@@ -45,8 +46,8 @@ static func _bone(kind: String, label: String, radius: float) -> Dictionary:
 	return {
 		"kind": kind,
 		"label": label,
-		"position": FOSSIL_ORIGIN + Vector3(Fossil.CENTERS[kind]),
-		"radius": radius,
+		"position": FOSSIL_ORIGIN + Vector3(Fossil.CENTERS[kind]) * Fossil.MODEL_SCALE,
+		"radius": radius * Fossil.MODEL_SCALE,
 	}
 
 

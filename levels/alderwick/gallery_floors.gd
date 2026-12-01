@@ -1,18 +1,13 @@
 @tool
 extends "res://levels/alderwick/scenery.gd"
 
-const EARTH_STANDS := [
-	Vector2(-13.8, -2.0), Vector2(-10.4, -2.0), Vector2(-14.5, 2.0),
-	Vector2(-10.3, 2.2), Vector2(-14.2, 5.8), Vector2(-10.5, 5.9),
-]
-const SALON_STANDS := [
-	Vector2(10.3, -2.0), Vector2(14.0, -2.0), Vector2(10.4, 2.2),
-	Vector2(14.1, 2.2), Vector2(10.3, 5.8), Vector2(14.1, 5.8),
-]
-const SPACE_STANDS := [
-	Vector2(-5.8, 10.4), Vector2(-0.5, 10.5), Vector2(5.4, 10.5),
-	Vector2(-5.6, 14.0), Vector2(0.2, 14.0), Vector2(5.4, 14.0),
-]
+const Manifest = preload("res://levels/alderwick/manifest.gd")
+const PEDESTAL_COLORS := {
+	"earth": [Color("#598778"), Color("#eaddb1")],
+	"art": [Color("#994f49"), Color("#f1dfbf")],
+	"space": [Color("#3d5673"), Color("#bed1d2")],
+	"foyer": [DEEP, IVORY],
+}
 
 
 func _ready() -> void:
@@ -21,14 +16,12 @@ func _ready() -> void:
 	_salon_floor()
 	_planetarium()
 	_fossil_display()
-	for place: Vector2 in EARTH_STANDS:
-		_pedestal(place, Color("#598778"), Color("#eaddb1"))
-	for place: Vector2 in SALON_STANDS:
-		_pedestal(place, Color("#994f49"), Color("#f1dfbf"))
-	for place: Vector2 in SPACE_STANDS:
-		_pedestal(place, Color("#3d5673"), Color("#bed1d2"))
-	for place: Vector2 in [Vector2(-5.8, -2.0), Vector2(5.8, -2.0)]:
-		_pedestal(place, DEEP, IVORY)
+	for entry in Manifest.entries():
+		var collection := String(entry.kind).get_slice("_", 0)
+		if PEDESTAL_COLORS.has(collection):
+			var center: Vector3 = entry.position
+			var colors: Array = PEDESTAL_COLORS[collection]
+			_pedestal(Vector2(center.x, center.z), colors[0], colors[1])
 	bake_section()
 
 
