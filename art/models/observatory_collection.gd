@@ -3,6 +3,7 @@ extends RefCounted
 
 const Geo = preload("res://art/geometry.gd")
 const Form = preload("res://art/models/model_tools.gd")
+const Sculpt = preload("res://art/models/display_sculpt.gd")
 const INK := Color("#263c52")
 const GOLD := Color("#d9ab5f")
 const CREAM := Color("#f7e5be")
@@ -75,23 +76,107 @@ static func _telescope(p: Node3D) -> void:
 
 
 static func _lander(p: Node3D) -> void:
-	var foil := Color("#deb153")
-	Geo.box(p, Vector3(0.0, 0.396, 0.0), Vector3(0.42, 0.205, 0.37), foil)
-	Geo.cylinder(p, Vector3(0.0, 0.262, 0.0), 0.139, 0.094, 0.12, INK, 9)
-	var cabin: MeshInstance3D = Geo.ellipsoid(p, Vector3(0.0, 0.633, 0.0), Vector3(0.249, 0.205, 0.202), CREAM, 6, 4)
-	cabin.rotation.y = 0.39
+	var hull := Sculpt.new()
+	var foil := Color("#bd894a")
+	var amber := Color("#e0b65a")
+	var umber := Color("#89623f")
+	var bottom := _lander_ring(0.257, 0.211, 0.096, 0.303)
+	var waist := _lander_ring(0.289, 0.241, 0.10, 0.333)
+	var deck := _lander_ring(0.277, 0.229, 0.102, 0.493)
+	var top := _lander_ring(0.246, 0.205, 0.09, 0.522)
+	hull.cap(bottom, Vector3.UP * 0.303, INK, false)
+	hull.band(bottom, waist, [umber, foil])
+	# Fold the gold blankets with a ridge in each panel; broad facets catch light from the aisle.
+	for i in waist.size():
+		var j := (i + 1) % waist.size()
+		var fold := (waist[i] + waist[j] + deck[i] + deck[j]) * 0.25
+		fold += Vector3(fold.x, 0, fold.z).normalized() * 0.018 + Vector3.UP * (0.017 if i % 2 == 0 else - 0.011)
+		hull.triangle(waist[i], deck[i], fold, foil)
+		hull.triangle(deck[i], deck[j], fold, amber)
+		hull.triangle(deck[j], waist[j], fold, Color("#cc9950"))
+		hull.triangle(waist[j], waist[i], fold, umber)
+	hull.band(deck, top, [Color("#bd9665"), Color("#e0bc76")])
+	hull.cap(top, Vector3.UP * 0.522, INK)
+	var sill := _lander_ring(0.185, 0.151, 0.052, 0.515)
+	var cabin := _lander_ring(0.225, 0.190, 0.061, 0.567)
+	var window_base := _lander_ring(0.231, 0.205, 0.056, 0.619)
+	var roof := _lander_ring(0.177, 0.120, 0.055, 0.813)
+	hull.band(sill, cabin, [Color("#879b99"), Color("#b1c2b6")])
+	hull.band(cabin, window_base, [CREAM])
+	hull.band(window_base, roof, [Color("#c9cbb4"), CREAM])
+	hull.cap(roof, Vector3.UP * 0.813, Color("#dacfb3"))
 	for side: float in [-1.0, 1.0]:
-		var window: MeshInstance3D = Geo.box(p, Vector3(side * 0.091, 0.686, 0.155), Vector3(0.116, 0.089, 0.027), INK)
-		window.rotation.y = side * 0.27
+		var a := Vector3(side * 0.020, 0.648, 0.194)
+		var b := Vector3(side * 0.145, 0.642, 0.198)
+		var c := Vector3(side * 0.127, 0.757, 0.147)
+		var d := Vector3(side * 0.041, 0.779, 0.138)
+		if side < 0:
+			hull.quad(b, a, d, c, INK)
+		else:
+			hull.quad(a, b, c, d, INK)
+		var center := (a + b + c + d) * 0.25
+		var pane := PackedVector3Array()
+		for corner: Vector3 in [a, b, c, d]:
+			pane.append(center.lerp(corner, 0.76) + Vector3.BACK * 0.003)
+		if side < 0:
+			hull.quad(pane[1], pane[0], pane[3], pane[2], Color("#3f8186"))
+		else:
+			hull.quad(pane[0], pane[1], pane[2], pane[3], Color("#4c9092"))
+	hull.finish(p, "LunarCabinAndFoil")
+	Form.taper(p, Vector3.UP * 0.193, Vector3.UP * 0.31, 0.122, 0.069, INK, 10)
+	var hatch := Geo.box(p, Vector3(0, 0.579, 0.202), Vector3(0.113, 0.071, 0.009), INK)
+	hatch.rotation.x = -0.18
+	Geo.box(p, Vector3(0, 0.580, 0.209), Vector3(0.083, 0.047, 0.007), Color("#a5b7ae"))
+	for side: float in [-1.0, 1.0]:
+		Geo.beam(p, Vector3(side * 0.052, 0.545, 0.233), Vector3(side * 0.058, 0.132, 0.361), 0.011, INK, 6)
+	for i in 4:
+		var rung := Vector3(0, 0.545, 0.233).lerp(Vector3(0, 0.132, 0.361), 0.16 + i * 0.225)
+		Geo.beam(p, rung + Vector3.LEFT * 0.057, rung + Vector3.RIGHT * 0.057, 0.010, amber, 6)
 	for i in range(4):
-		var a := PI * 0.25 + i * PI * 0.5
-		var n := Vector3(cos(a), 0.0, sin(a))
-		var foot := n * 0.465 + Vector3.UP * 0.037
-		Geo.cylinder(p, foot, 0.092, 0.071, 0.07, foil, 9)
-		Geo.beam(p, n * 0.155 + Vector3.UP * 0.48, foot, 0.035, INK)
-		Geo.beam(p, n * 0.19 + Vector3.UP * 0.32, n * 0.378 + Vector3.UP * 0.18, 0.026, GOLD)
-	Geo.beam(p, Vector3(-0.10, 0.76, 0.0), Vector3(-0.17, 1.04, -0.028), 0.018, INK, 6)
-	Form.taper(p, Vector3(-0.18, 0.953, -0.021), Vector3(-0.22, 0.995, 0.013), 0.04, 0.105, CREAM, 10)
+		var angle := PI * 0.25 + i * PI * 0.5
+		var radial := Vector3(cos(angle), 0, sin(angle))
+		var tangent := radial.cross(Vector3.UP)
+		var ankle := radial * 0.464 + Vector3.UP * 0.059
+		var hip := radial * 0.265 + Vector3.UP * 0.46
+		var knee := hip.lerp(ankle, 0.58)
+		Geo.cylinder(p, radial * 0.464 + Vector3.UP * 0.027, 0.093, 0.076, 0.054, amber, 12)
+		Form.taper(p, hip, knee, 0.033, 0.046, foil, 8)
+		Form.taper(p, knee, ankle, 0.026, 0.021, INK, 8)
+		for side: float in [-1.0, 1.0]:
+			Geo.beam(p, radial * 0.164 + tangent * side * 0.071 + Vector3.UP * 0.309, knee, 0.014, INK, 6)
+	# A recessed communication dish and antenna distinguish the instrument side of the cabin.
+	var dish_base := Vector3(-0.165, 0.924, -0.01)
+	var axis := Vector3(-0.5, 0.75, 0.51).normalized()
+	Geo.beam(p, Vector3(-0.094, 0.805, -0.045), dish_base, 0.020, INK, 8)
+	var dish := Sculpt.new()
+	var back := PackedVector3Array()
+	var rim := PackedVector3Array()
+	var inside := PackedVector3Array()
+	var well := PackedVector3Array()
+	var right := axis.cross(Vector3.BACK).normalized()
+	var forward := right.cross(axis)
+	for i in 14:
+		var a := i * TAU / 14
+		var radial := right * cos(a) + forward * sin(a)
+		back.append(dish_base + radial * 0.029)
+		rim.append(dish_base + axis * 0.043 + radial * 0.127)
+		inside.append(dish_base + axis * 0.045 + radial * 0.112)
+		well.append(dish_base + axis * 0.021 + radial * 0.061)
+	dish.band(back, rim, [Color("#acb5a9"), CREAM])
+	dish.band(rim, inside, [CREAM])
+	dish.band(inside, well, [Color("#637f81"), Color("#71908c")])
+	dish.cap(well, dish_base + axis * 0.012, Color("#597c7a"))
+	dish.finish(p, "DishReflector")
+	Geo.beam(p, dish_base + axis * 0.015, dish_base + axis * 0.112, 0.012, INK, 7)
+	Geo.ellipsoid(p, dish_base + axis * 0.114, Vector3.ONE * 0.024, amber, 7, 4)
+	Geo.cylinder(p, Vector3(0.077, 0.827, -0.015), 0.064, 0.056, 0.029, INK, 10)
+	Geo.beam(p, Vector3(0.077, 0.836, -0.015), Vector3(0.10, 1.036, -0.036), 0.009, Color("#ac8a5c"), 6)
+
+
+static func _lander_ring(x: float, z: float, bevel: float, y: float) -> PackedVector3Array:
+	return PackedVector3Array([Vector3(x, y, -z + bevel), Vector3(x, y, z - bevel), Vector3(x - bevel, y, z),
+		Vector3(-x + bevel, y, z), Vector3(-x, y, z - bevel), Vector3(-x, y, -z + bevel),
+		Vector3(-x + bevel, y, -z), Vector3(x - bevel, y, -z)])
 
 
 static func _relay(p: Node3D) -> void:

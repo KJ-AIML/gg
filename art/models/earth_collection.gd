@@ -3,6 +3,7 @@ extends RefCounted
 
 const Geo = preload("res://art/geometry.gd")
 const Form = preload("res://art/models/model_tools.gd")
+const Sculpt = preload("res://art/models/display_sculpt.gd")
 const INK := Color("#293d48")
 const BRASS := Color("#dcaa55")
 const CREAM := Color("#f3dcb7")
@@ -37,22 +38,54 @@ static func _ammonite(p: Node3D) -> void:
 
 
 static func _amethyst(p: Node3D) -> void:
-	Geo.ellipsoid(p, Vector3(0.0, 0.115, 0.0), Vector3(0.49, 0.115, 0.37), Color("#495966"), 10, 4)
-	var bases: Array[Vector3] = [
-		Vector3(-0.22, 0.13, -0.055), Vector3(-0.08, 0.10, -0.09),
-		Vector3(0.12, 0.13, -0.12), Vector3(0.18, 0.13, 0.10),
-		Vector3(-0.14, 0.12, 0.14), Vector3(0.0, 0.13, 0.15)]
-	var tips: Array[Vector3] = [
-		Vector3(-0.41, 0.69, -0.09), Vector3(-0.14, 1.13, -0.19),
-		Vector3(0.26, 0.91, -0.22), Vector3(0.40, 0.65, 0.14),
-		Vector3(-0.23, 0.59, 0.24), Vector3(0.04, 0.80, 0.23)]
-	var tones: Array[Color] = [Color("#a27ae2"), Color("#9365d4"), Color("#794fb1"), Color("#b895ed")]
-	for i in range(bases.size()):
-		var shoulder := bases[i].lerp(tips[i], 0.72)
-		var radius := 0.145 if i in [1, 2] else 0.113
-		var tone := tones[i % tones.size()]
-		Form.taper(p, bases[i], shoulder, radius * 0.75, radius, tone, 6)
-		Form.taper(p, shoulder, tips[i], radius, 0.004, tone.lightened(0.23), 6)
+	var stone := Sculpt.new()
+	var bed := Sculpt.ring(Vector3.ZERO, Vector2(0.40, 0.28), 9, 0.18)
+	var rind := Sculpt.ring(Vector3.UP * 0.095, Vector2(0.49, 0.37), 9, 0.18)
+	var vein := Sculpt.ring(Vector3.UP * 0.147, Vector2(0.47, 0.352), 9, 0.18)
+	var crown := Sculpt.ring(Vector3.UP * 0.196, Vector2(0.432, 0.31), 9, 0.18)
+	for i in rind.size():
+		var fracture := 0.025 * sin(2.7 * i)
+		rind[i].y += fracture
+		vein[i].y += fracture * 0.86
+		crown[i].y += fracture * 0.54
+	stone.cap(bed, Vector3.ZERO, Color("#354254"), false)
+	stone.band(bed, rind, [Color("#364058"), Color("#4b465a"), Color("#414d5d")])
+	stone.band(rind, vein, [Color("#99899e"), Color("#80778d"), Color("#ada1a5")])
+	stone.band(vein, crown, [Color("#594563"), Color("#74516f")])
+	stone.cap(crown, Vector3.UP * 0.205, Color("#785d85"))
+	_crystal(stone, Vector3(-0.10, 0.14, -0.08), Vector3(-0.12, 1.13, -0.155), 0.163, 0.35)
+	_crystal(stone, Vector3(0.115, 0.16, -0.10), Vector3(0.316, 0.89, -0.20), 0.138, 1.38)
+	_crystal(stone, Vector3(-0.214, 0.145, 0.025), Vector3(-0.424, 0.68, 0.015), 0.116, 2.78)
+	_crystal(stone, Vector3(0.16, 0.155, 0.045), Vector3(0.404, 0.56, 0.13), 0.104, 3.48)
+	_crystal(stone, Vector3(-0.11, 0.14, 0.147), Vector3(-0.20, 0.46, 0.269), 0.09, 0.81)
+	_crystal(stone, Vector3(0.035, 0.15, 0.118), Vector3(0.111, 0.72, 0.244), 0.13, 2.21)
+	stone.finish(p, "AmethystAndMatrix")
+
+
+static func _crystal(stone: Sculpt, foot: Vector3, tip: Vector3, width: float, phase: float) -> void:
+	var axis := (tip - foot).normalized()
+	var across := axis.cross(Vector3.BACK).normalized()
+	var forward := across.cross(axis)
+	var root := PackedVector3Array()
+	var zone := PackedVector3Array()
+	var shoulder := PackedVector3Array()
+	var lower: Array[Color] = []
+	var upper: Array[Color] = []
+	var purple := Color("#744aab").lerp(Color("#a676c9"), (sin(phase) + 1.0) * 0.5)
+	for i in 6:
+		var angle := i * TAU / 6 + phase
+		var radial := (cos(angle) * across + sin(angle) * forward) * width
+		root.append(foot + radial * 0.80)
+		zone.append(foot.lerp(tip, 0.35 + sin(angle) * 0.045) + radial)
+		shoulder.append(foot.lerp(tip, 0.71 + 0.105 * cos(angle - phase * 0.35)) + radial)
+		var light := (cos(angle - 0.8) + 1.0) * 0.5
+		upper.append(purple.lerp(Color("#d7bfed"), 0.59 * light * light))
+		lower.append(Color("#57416f").lerp(purple, 0.39 + 0.49 * light))
+	stone.band(root, zone, lower)
+	stone.band(zone, shoulder, upper)
+	var apex := tip + across * (0.13 * width)
+	for i in 6:
+		stone.triangle(shoulder[i], apex, shoulder[(i + 1) % 6], upper[i].lerp(Color("#efe4f8"), 0.23 + 0.20 * (i % 2)))
 
 
 static func _scarab(p: Node3D) -> void:
