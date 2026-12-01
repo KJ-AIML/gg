@@ -13,6 +13,7 @@ var state := State.DISPLAY
 var label: String
 var radius: float
 var body_radius: float
+var carry_support_height := 0.0
 var heft := 0.5
 var home: Transform3D
 var loose_age := 0.0
@@ -53,6 +54,7 @@ func _prepare_geometry() -> void:
 	mass = lerpf(0.65, 5.0, heft)
 	var carry_bounds := _geometry.rotated_bounds(_geometry.carry_tilt)
 	body_radius = maxf(0.13, maxf(-carry_bounds.position.z, carry_bounds.end.z))
+	carry_support_height = -carry_bounds.position.y
 	reset_physics_interpolation()
 
 

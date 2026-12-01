@@ -52,18 +52,31 @@ func _ready() -> void:
 	for exhibit in exhibits:
 		exhibit.landed.connect(_on_landed)
 		exhibit.stowed.connect(_on_stowed)
-	porter.model.footfall.connect(_on_footfall)
+	porter.footfall.connect(_on_footfall)
 	_stack_heights.resize(STACK_CELLS)
 	porter.view_right = camera.screen_right()
 	porter.view_down = camera.screen_down()
 	porter.reset_to(spawn_position, Vector3(0.86, 0.0, 0.52))
 	hud.start_requested.connect(start_shift)
+	hud.courier_requested.connect(_change_courier)
 	hud.retry_requested.connect(start_shift)
 	hud.pause_requested.connect(pause_shift)
 	hud.resume_requested.connect(resume_shift)
 	hud.mute_requested.connect(toggle_sound)
 	hud.guide_requested.connect(toggle_guide)
 	hud.show_title(exhibits.size(), best)
+	hud.set_courier(porter.is_pony)
+
+
+func _change_courier() -> void:
+	if mode != Mode.TITLE:
+		return
+	porter.set_courier(not porter.is_pony)
+	hud.set_courier(porter.is_pony)
+	if porter.is_pony:
+		camera.frame_courier(porter.global_position, porter.facing, 0.0, true)
+	else:
+		camera.frame_overview()
 
 
 func _notification(what: int) -> void:
@@ -220,7 +233,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if mode == Mode.PLAY:
+	if mode == Mode.TITLE and porter.is_pony:
+		camera.frame_courier(porter.global_position, porter.facing, delta)
+	elif mode == Mode.PLAY:
 		var foot: Vector3 = porter.get_global_transform_interpolated().origin
 		var lead: Vector3 = porter.facing * (0.46 + 0.48 * charge) if charge >= 0.0 else Vector3.ZERO
 		camera.follow(foot, delta, porter.ground_velocity, lead)
@@ -262,6 +277,7 @@ func _handle_cargo_input(delta: float) -> void:
 		nearby = null
 		_grab_buffer = 0.0
 		porter.look_toward(held.global_position)
+		porter.set_cargo_support(held.carry_support_height)
 		porter.model.reach_for(held.global_position, held.radius, held.heft)
 		held.lift()
 		audio.play_cue("pickup")

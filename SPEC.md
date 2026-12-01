@@ -55,3 +55,9 @@ When a click finishes before the body turn, remember the clicked heading and rel
 Keep the geometry practical at 720p on integrated graphics. Combine flat, opaque scenery paint into vertex-colored static meshes within each culling cell. Preserve the silhouettes, normal directions, and custom materials.
 
 Record the same playable route before and after the revision. Inspect startup, turning, a pickup, a carried run, charge, throw, contact, and loading. Verify bounded stop distance, heading continuity, a settled pose at a wall, the arm-to-cargo transition, fast actions, pause and replay, a complete job, and the updated standalone build. The preceding Git revision preserves the original tuning and models.
+
+## Courier selection
+
+The dispatch sheet offers the original porter and Bramble. Selecting the pony previews its model in Alderwick Museum. Starting a shift activates the usual camera and controls. Both couriers run the same 30-piece manifest and truck-loading rules. A replay keeps the selected courier.
+
+Bramble carries each exhibit on the saddle rack. Use the bottom of the exhibit's collision hull in its authored carry rotation to place it on the rack. The pony's actual displacement drives its hoof cycle, while its animated body drives the rack. This keeps cargo seated during turns and allows the existing handoff, aim, delivery and receipt systems to work for both couriers.
