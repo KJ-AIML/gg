@@ -6,16 +6,17 @@ Alderwick Museum is moving. Break down its ten-piece dinosaur skeleton, clear th
 
 On Windows, open **build/windows/GalleryHaul.exe**. Choose **Start shift** or press **Enter**. The portable Windows build includes the game data.
 
-| Action | Keyboard | Gamepad |
+| Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Move relative to the screen | WASD or arrow keys | Left stick |
 | Sprint | Hold Shift | Hold left shoulder |
 | Pick up the marked exhibit or set it down | E | South face button |
 | Throw in the direction you face | Hold Space and release | Hold west face button and release |
+| Aim independently while carrying | Hold left mouse, point, then release to throw | Aim with right stick, hold and release west face button |
 | Find the nearest remaining exhibit | Tab | Right shoulder |
 | Pause or resume | Esc | Menu / Start |
 
-The dotted arc shows the throw. A longer hold sends the piece farther. Walking onto the truck bed with an exhibit packs it automatically. The locator points to the truck while you carry something. Use the speaker button to toggle sound.
+The dots predict the throw from your hands. A longer hold increases its range. Moving into a throw lends it momentum, and heavier pieces take more effort to carry. Walking onto the truck bed with an exhibit packs it automatically. The locator points to the truck while you carry something. Use the speaker button to toggle sound.
 
 ## Develop
 
@@ -31,10 +32,12 @@ Open **Open in Godot.cmd** in this workspace, or import **project.godot** in God
 | `assets/` | Game icon, Barlow fonts and font licenses |
 | `tests/` | Playthrough verification using the actual shift scene |
 
-Run the integration check or rebuild the Windows executable from the project directory with the matching editor and Windows export template installed.
+Run the movement checks and campaign playthrough, or rebuild the Windows executable from the project directory with the matching editor and Windows export template installed.
 
 ```sh
 godot --headless --editor --import
+godot --headless --fixed-fps 60 --script res://tests/porter_motion.gd
+godot --headless --fixed-fps 60 --script res://tests/loading_truck_motion.gd
 godot --headless --fixed-fps 60 --script res://tests/shift_integration.gd
 mkdir -p build/windows
 godot --headless --export-release "Windows Desktop" build/windows/GalleryHaul.exe

@@ -64,6 +64,8 @@ var _action_time := 0.0
 var _action_length := 1.0
 var _force := 0.0
 var _lift := 0.0
+var _reach_center := Vector3.INF
+var _low_reach := 0.67
 var _release := 0.0
 var _place := 0.0
 var _stow := 0.0
@@ -135,6 +137,8 @@ func reset_pose() -> void:
 	_pivoting = false
 	_pivot_turn = 0.0
 	_action = &""
+	_reach_center = Vector3.INF
+	_low_reach = 0.67
 	_action_time = 0.0
 	_force = 0.0
 	_set_gesture_weights(0.0)
@@ -158,9 +162,18 @@ func gesture(action: StringName, strength: float = 1.0) -> void:
 		&"finish": _action_length = 0.95
 		_: return
 	_action = action
+	_reach_center = Vector3.INF
+	_low_reach = 0.67
 	_action_time = 0.0
 	# Even a tapped throw has a short follow-through.
 	_force = clampf(strength, 0.55 if action == &"throw" else 0.35, 1.25)
+
+
+func reach_for(center: Vector3, radius: float, strength: float) -> void:
+	gesture(&"lift", strength)
+	_reach_center = center
+	var palm_height := to_local(center).y - radius * 0.48
+	_low_reach = 1.0 - smoothstep(0.42, 1.50, palm_height)
 
 
 func set_pose(speed_fraction: float, carrying: bool, charge: float, delta: float) -> void:
@@ -315,7 +328,7 @@ func _body_pose() -> void:
 	var step_wave := cos(_phase * TAU) * stride_weight
 	var rise := sin(_phase * TAU) * sin(_phase * TAU) * stride_weight
 	var wind := _wind * (1.0 - _release)
-	var crouch := _lift * 0.160 + _place * 0.184 + _stow * 0.056 + wind * 0.085 + _grasp * 0.023
+	var crouch := _lift * lerpf(0.046, 0.215, _low_reach) + _place * 0.184 + _stow * 0.056 + wind * 0.085 + _grasp * 0.023
 	crouch += 0.037 * _air_blend + 0.167 * _compression
 	var bob := stride_weight * -0.022 + rise * 0.055
 	_pelvis.position = Vector3(-weight_side * 0.035 - wind * 0.044 + _release * 0.055,
@@ -324,11 +337,11 @@ func _body_pose() -> void:
 		_pelvis.position.x += (0.042 if _pivot_swing == 0 else -0.042) * sin(PI * _pivot_phase)
 	_pelvis.rotation = Vector3(0.0, step_wave * 0.096 + wind * 0.13, weight_side * 0.040)
 	_chest.position = Vector3(0.0, 0.105 + sin(_breath * 2.65) * 0.009, 0.0)
-	_chest.rotation = Vector3(_lean.y + _lift * 0.33 + _place * 0.36 - wind * 0.17 + _release * 0.32 + _stow * 0.14 - _finish * 0.09,
+	_chest.rotation = Vector3(_lean.y + _lift * lerpf(0.02, 0.47, _low_reach) + _place * 0.36 - wind * 0.17 + _release * 0.32 + _stow * 0.14 - _finish * 0.09,
 		-step_wave * lerpf(0.20, 0.075, _grasp) + _turn * 0.12 + wind * 0.38 - _release * 0.36,
 		-_lean.x - weight_side * 0.055 - wind * 0.11 + _finish * 0.13)
 	_chest.rotation.x += _air_blend * 0.08 + _compression * 0.21
-	_head.rotation = Vector3(-0.105 - _chest.rotation.x * 0.50 + _lift * 0.31 + _place * 0.29 + _stow * 0.20 - _finish * 0.12,
+	_head.rotation = Vector3(-0.105 - _chest.rotation.x * 0.50 + _lift * lerpf(-0.26, 0.43, _low_reach) + _place * 0.29 + _stow * 0.20 - _finish * 0.12,
 		_chest.rotation.y * -0.48 + _turn * 0.19 + _finish * 0.30, -_chest.rotation.z * 0.40 + _finish * 0.11)
 	var blink := fposmod(_breath + 0.7, 4.2)
 	_eyes.scale.y = 0.12 + 0.88 * smoothstep(0.0, 0.078, absf(blink - 2.85))
@@ -451,6 +464,8 @@ func _place_boot(i: int, sole: Vector3, pitch: float) -> Vector3:
 
 func _pose_arms(radius: float) -> void:
 	var torso := _pelvis.transform * _chest.transform
+	var reaching := _lift > 0.0 and _reach_center.is_finite()
+	var source := to_local(_reach_center) if reaching else Vector3.ZERO
 	var step := cos(_phase * TAU) * _motion * (1.0 - _air_blend)
 	var wind := _wind * (1.0 - _release)
 	var carry_width := 0.174 + radius * 0.34
@@ -468,6 +483,11 @@ func _pose_arms(radius: float) -> void:
 		hand_target += Vector3(0.0, 0.055, -0.043) * _air_blend
 		hand_target.z += _lift * 0.074
 		var at := rest.lerp(hand_target, _grasp)
+		if reaching:
+			var palm := Vector3(clampf(source.x, -0.26, 0.26) + side * carry_width,
+					clampf(source.y - radius * 0.48, 0.38, 1.67), clampf(source.z - radius * 0.38, 0.30, 0.70))
+			palm = shoulder + (palm - shoulder).limit_length(UPPER_ARM + FOREARM + 0.07)
+			at = at.lerp(palm, minf(1.0, _lift * 1.65))
 		at = at.lerp(Vector3(side * 0.31 - 0.035, 1.31 + chest_lift, 0.595), _release)
 		at = at.lerp(Vector3(side * carry_width, 0.754 + chest_lift, 0.53), _place)
 		at = at.lerp(Vector3(side * 0.273, 1.04 + chest_lift, 0.586), _stow)

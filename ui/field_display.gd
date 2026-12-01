@@ -141,7 +141,7 @@ func _draw_prompt() -> void:
 			Ink.fit_text(self, card.position+Vector2(56,33), instruction, Ink.DISPLAY, 26, w-68)
 		return
 	var item_width := Ink.DISPLAY.get_string_size(held,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x
-	var w := clampf(item_width+132,303,450)
+	var w := clampf(item_width+132,370,460)
 	var card := Rect2((size.x-w)*0.5,bottom-82,w,82)
 	Ink.plate(self,card)
 	var p := card.position
@@ -157,10 +157,12 @@ func _draw_prompt() -> void:
 		if amount > 0.0:
 			draw_rect(Rect2(meter.position+Vector2(2,2),Vector2((meter.size.x-4)*amount,10)),Ink.RED if amount > 0.87 else Ink.TEAL)
 	else:
-		Ink.key(self,p+Vector2(12,48),"X" if gamepad else "Space",48)
-		Ink.text(self,p+Vector2(67,65),"Charge throw",Ink.BODY,16)
-		Ink.key(self,p+Vector2(w-119,48),"A" if gamepad else "E",26)
-		Ink.text(self,p+Vector2(w-86,65),"Set down",Ink.BODY,16)
+		Ink.key(self,p+Vector2(12,48),"X" if gamepad else "Space",46)
+		Ink.text(self,p+Vector2(63,65),"Throw",Ink.BODY,16)
+		Ink.key(self,p+Vector2(119,48),"R stick" if gamepad else "Click",48)
+		Ink.text(self,p+Vector2(172,65),"Aim" if gamepad else "Aim throw",Ink.BODY,16)
+		Ink.key(self,p+Vector2(w-103,48),"A" if gamepad else "E",25)
+		Ink.text(self,p+Vector2(w-73,65),"Set down",Ink.BODY,16)
 
 
 func _draw_notice() -> void:

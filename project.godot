@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="Gallery Haul"
 config/description="A timed museum moving game at Alderwick Museum."
-config/version="1.0.0"
+config/version="1.1.0"
 run/main_scene="res://game/shift.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 boot_splash/show_image=false
@@ -58,15 +58,32 @@ accept_shift={
 "deadzone": 0.18,
 "events": [Object(InputEventKey,"physical_keycode":4194309), Object(InputEventKey,"physical_keycode":4194310), Object(InputEventJoypadButton,"button_index":0)]
 }
+aim_left={
+"deadzone": 0.24,
+"events": [Object(InputEventJoypadMotion,"axis":2,"axis_value":-1.0)]
+}
+aim_right={
+"deadzone": 0.24,
+"events": [Object(InputEventJoypadMotion,"axis":2,"axis_value":1.0)]
+}
+aim_up={
+"deadzone": 0.24,
+"events": [Object(InputEventJoypadMotion,"axis":3,"axis_value":-1.0)]
+}
+aim_down={
+"deadzone": 0.24,
+"events": [Object(InputEventJoypadMotion,"axis":3,"axis_value":1.0)]
+}
 
 [physics]
 3d/default_gravity=17.0
 3d/default_linear_damp=0.0
 common/physics_ticks_per_second=60
+common/physics_interpolation=true
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=4096
 environment/defaults/default_clear_color=Color(0.75, 0.83, 0.77, 1)

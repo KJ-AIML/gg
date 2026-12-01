@@ -206,7 +206,11 @@ func _run() -> void:
 		var saved := ConfigFile.new()
 		_check(saved.load(profile) == OK and is_equal_approx(saved.get_value("shift", "best_seconds", 0.0),
 				shift.elapsed), "The receipt time should persist")
-		shift.hud.retry_requested.emit()
+		await _tap(KEY_ENTER)
+		_check(shift.mode == shift.Mode.RECEIPT, "A button during final stow must not skip the receipt")
+		await _ticks(54)
+		_check(shift.hud.docket.visible, "Show the receipt after the last piece settles")
+		await _tap(KEY_ENTER)
 		await _ticks(2)
 		_check(shift.mode == shift.Mode.PLAY and shift.loaded == 0, "Replay must restart the job")
 		for piece: Exhibit in shift.exhibits:

@@ -5,6 +5,10 @@ const OCEAN := Color("#446d78")
 const PAPER := Color("#fff1cc")
 const MULBERRY := Color("#814f53")
 
+var _entry_materials: Array[StandardMaterial3D] = []
+var _entry_legend: Label3D
+var _entry_opacity := 1.0
+
 
 func _ready() -> void:
 	_shell()
@@ -91,14 +95,52 @@ func _entry() -> void:
 		block(Vector3(x, 2.16, -4), Vector3(0.60, 0.12, 0.58), BRASS)
 		block(Vector3(x, 2.28, -4), Vector3(0.67, 0.13, 0.68), IVORY)
 		solid_box("PorticoPier", Vector3(x, 1.1, -4.0), Vector3(0.44, 2.2, 0.46))
-	block(Vector3(0, 2.39, -4.0), Vector3(6.70, 0.37, 0.43), INK)
-	block(Vector3(0, 2.62, -4.0), Vector3(6.90, 0.12, 0.56), Color("#e7b760"))
-	block(Vector3(0, 2.195, -4.0), Vector3(6.55, 0.048, 0.46), BRASS)
-	inscription("ALDERWICK  MUSEUM", Vector3(0, 2.407, -3.768), 0.42, PAPER)
+	_movable_span(block(Vector3(0, 2.39, -4.0), Vector3(6.70, 0.37, 0.43), INK))
+	_movable_span(block(Vector3(0, 2.62, -4.0), Vector3(6.90, 0.12, 0.56), Color("#e7b760")))
+	_movable_span(block(Vector3(0, 2.195, -4.0), Vector3(6.55, 0.048, 0.46), BRASS))
+	_entry_legend = inscription("ALDERWICK  MUSEUM", Vector3(0, 2.407, -3.768), 0.42, PAPER)
 	for x: float in [-2.68, 2.68]:
 		var p := Vector3(x, 2.41, -3.762)
-		flat(PackedVector3Array([p + Vector3(-0.10, 0, 0), p + Vector3(0, 0.10, 0), p + Vector3(0.10, 0, 0), p + Vector3(0, -0.10, 0)]), GOLD, Vector3.BACK)
+		_movable_span(flat(PackedVector3Array([p + Vector3(-0.10, 0, 0), p + Vector3(0, 0.10, 0),
+				p + Vector3(0.10, 0, 0), p + Vector3(0, -0.10, 0)]), GOLD, Vector3.BACK))
 	block(Vector3(0, 0.01, -4), Vector3(5.65, 0.026, 0.30), Color("#b2a081"))
+
+
+func _movable_span(part: MeshInstance3D) -> void:
+	# Keep the lintel independent of the static wall mesh and its shared palette.
+	part.reparent(self, false)
+	var material := part.get_active_material(0).duplicate() as StandardMaterial3D
+	part.material_override = material
+	_entry_materials.append(material)
+
+
+func _entry_overlap(center: Vector3, extent: float, toward_camera: Vector3) -> float:
+	var depth_z := -4.0 - center.z
+	var crossing := center + toward_camera * (depth_z / toward_camera.z)
+	var behind := smoothstep(-0.4 - extent * 0.65, 0.03, depth_z)
+	var height := absf(crossing.y - 2.41)
+	var width := absf(crossing.x)
+	return behind * (1.0 - smoothstep(extent * 0.48, extent + 0.5, height)) * (1.0 - smoothstep(3.0, 3.35 + extent * 0.5, width))
+
+
+func clear_view(foot: Vector3, toward_camera: Vector3, delta: float,
+		cargo_center := Vector3.ZERO, cargo_extent := 0.0) -> void:
+	if toward_camera.z < 0.01:
+		return
+	var overlap := _entry_overlap(foot + Vector3.UP * 1.08, 0.98, toward_camera)
+	if cargo_extent > 0.0:
+		overlap = maxf(overlap, _entry_overlap(cargo_center, cargo_extent, toward_camera))
+	var opacity := lerpf(1.0, 0.12, overlap)
+	var next := move_toward(_entry_opacity, opacity, delta * 8.0)
+	if is_equal_approx(next, _entry_opacity):
+		return
+	_entry_opacity = next
+	var faded := next < 0.999
+	for material in _entry_materials:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if faded else BaseMaterial3D.TRANSPARENCY_DISABLED
+		material.albedo_color.a = next
+	_entry_legend.alpha_cut = Label3D.ALPHA_CUT_DISABLED if faded else Label3D.ALPHA_CUT_DISCARD
+	_entry_legend.modulate.a = next
 
 
 func _gallery_sign(x: float, z: float, h: float, width: float, words: String, color: Color) -> void:

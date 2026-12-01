@@ -14,7 +14,7 @@ background_mode = 1
 background_color = Color(0.74, 0.84, 0.79, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.84, 0.90, 0.94, 1)
-ambient_light_energy = 0.29
+ambient_light_energy = 0.32
 reflected_light_source = 1
 
 [node name="Shift" type="Node3D"]
@@ -30,7 +30,7 @@ process_mode = 1
 script = ExtResource("8")
 
 [node name="Porter" parent="World" instance=ExtResource("3")]
-position = Vector3(2.4, 0.3, 3.6)
+position = Vector3(2.4, 0.136, 3.6)
 
 [node name="Effects" type="Node3D" parent="World"]
 script = ExtResource("5")
@@ -41,8 +41,9 @@ environment = SubResource("Daylight")
 [node name="Sun" type="DirectionalLight3D" parent="World"]
 rotation_degrees = Vector3(-53, -35, 0)
 light_color = Color(1, 0.95, 0.88, 1)
-light_energy = 0.395
+light_energy = 0.375
 shadow_enabled = true
+shadow_opacity = 0.87
 shadow_bias = 0.045
 directional_shadow_mode = 0
 directional_shadow_max_distance = 60.0
