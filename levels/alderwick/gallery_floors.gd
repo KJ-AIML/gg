@@ -1,6 +1,9 @@
 @tool
 extends "res://levels/alderwick/scenery.gd"
 
+const Cast = preload("res://art/models/cast_forms.gd")
+const MOUNT_IRON := Color("#415451")
+const MOUNT_RIM := Color("#849185")
 const Manifest = preload("res://levels/alderwick/manifest.gd")
 const PEDESTAL_COLORS := {
 	"earth": [Color("#598778"), Color("#eaddb1")],
@@ -130,6 +133,22 @@ func _fossil_display() -> void:
 	flat(top, Color("#214f4d"))
 	flat(_octagon(4.70, 2.70, 0.123), Color("#c0a96a"))
 	flat(_octagon(4.65, 2.65, 0.126), Color("#3b8675"))
+	var border := _octagon(4.44, 2.45, 0.135)
+	for edge in border.size():
+		var a := border[edge]
+		var b := border[(edge + 1) % border.size()]
+		stroke(a, b, 0.026, Color("#77a385"))
+		if edge % 2 == 1:
+			var tangent := (b - a).normalized()
+			var across := Vector3(-tangent.z, 0, tangent.x)
+			var midpoint := a.lerp(b, 0.50) + Vector3.UP * 0.004
+			flat(PackedVector3Array([midpoint - tangent * 0.18, midpoint - across * 0.075,
+				midpoint + tangent * 0.18, midpoint + across * 0.075]), Color("#bdac70"))
+	for i in 4:
+		_track_relief(Vector3(-1.75 + 1.03 * i, 0.139, 3.86 - 0.15 * (i % 2)), -0.83 + 0.31 * (i % 2))
+	_cradle(Vector2(-2.74, 1.76), 2.43, 0.16)
+	_cradle(Vector2(-0.83, 1.99), 2.55, 0.30)
+	_cradle(Vector2(0.85, 2.00), 2.51, 0.25)
 	var collider := ConvexPolygonShape3D.new()
 	var hull := foot.duplicate()
 	hull.append_array(top)
@@ -157,6 +176,40 @@ func _fossil_display() -> void:
 		block(Vector3(-4.51 + i * 0.02, 0.397 + i * 0.01, 4.42 + i * 0.045), Vector3(0.29 - i * 0.045, 0.008, 0.012), TEAL)
 
 
+func _cradle(at: Vector2, height: float, jaw: float) -> void:
+	var base := Vector3(at.x, 0.13, at.y)
+	Cast.bevel_box(model(), base + Vector3.UP * 0.053, Vector3(0.52, 0.105, 0.34), 0.105, 0.027, MOUNT_IRON)
+	for x: float in [-0.171, 0.171]:
+		column(base + Vector3(x, 0.112, 0), 0.034, 0.037, 0.021, MOUNT_RIM, 6)
+	column(base + Vector3.UP * 0.23, 0.095, 0.069, 0.26, MOUNT_IRON, 10)
+	var fork := Vector3(at.x, height - 0.16, at.y)
+	rod(base + Vector3.UP * 0.24, fork, 0.040, MOUNT_IRON, 10)
+	column(fork - Vector3.UP * 0.14, 0.064, 0.064, 0.087, MOUNT_RIM, 10)
+	for side: float in [-1.0, 1.0]:
+		var elbow := fork + Vector3(0, 0.02, side * jaw * 0.72)
+		var tip := fork + Vector3(0, 0.16, side * jaw)
+		rod(fork, elbow, 0.031, MOUNT_IRON, 8)
+		rod(elbow, tip, 0.030, MOUNT_IRON, 8)
+		oval(tip, Vector3(0.061, 0.039, 0.053), Color("#9a8059"))
+
+
+func _track_relief(center: Vector3, angle: float) -> void:
+	var pts := PackedVector3Array()
+	for p: Vector2 in [Vector2(-0.12, 0.14), Vector2(0, 0.21), Vector2(0.13, 0.12), Vector2(0.08, -0.09), Vector2(-0.05, -0.13)]:
+		pts.append(center + Vector3(p.x, 0, p.y).rotated(Vector3.UP, angle))
+	var ink := Color("#337465")
+	flat(pts, ink)
+	for toe in range(-1, 2):
+		var a := angle + toe * 0.58
+		var toe_root := center + Vector3(toe * 0.060, 0, -0.05).rotated(Vector3.UP, angle)
+		var length := 0.30 if toe == 0 else 0.235
+		flat(PackedVector3Array([toe_root + Vector3(-0.050, 0, 0).rotated(Vector3.UP, a),
+			toe_root + Vector3(-0.036, 0, -length * 0.64).rotated(Vector3.UP, a),
+			toe_root + Vector3(0.016, 0, -length).rotated(Vector3.UP, a),
+			toe_root + Vector3(0.044, 0, -length * 0.41).rotated(Vector3.UP, a),
+			toe_root + Vector3(0.045, 0, 0).rotated(Vector3.UP, a)]), ink)
+
+
 func _stanchion(p: Vector3) -> void:
 	column(p + Vector3.UP * 0.065, 0.16, 0.10, 0.10, BRASS)
 	column(p + Vector3.UP * 0.36, 0.036, 0.036, 0.55, BRASS, 8)
@@ -165,10 +218,14 @@ func _stanchion(p: Vector3) -> void:
 
 func _pedestal(at: Vector2, enamel: Color, cap: Color) -> void:
 	var p := Vector3(at.x, 0, at.y)
-	block(p + Vector3.UP * 0.080, Vector3(1.06, 0.16, 1.02), INK)
-	block(p + Vector3.UP * 0.375, Vector3(0.98, 0.48, 0.96), enamel)
-	block(p + Vector3.UP * 0.63, Vector3(1.00, 0.07, 0.98), BRASS)
-	block(p + Vector3.UP * 0.71, Vector3(1.12, 0.14, 1.08), cap)
-	block(p + Vector3(0, 0.425, 0.49), Vector3(0.43, 0.15, 0.022), Color("#ebd99f"))
-	block(p + Vector3(-0.055, 0.43, 0.504), Vector3(0.17, 0.023, 0.012), Color("#566854"))
+	Cast.bevel_box(model(), p + Vector3.UP * 0.082, Vector3(1.08, 0.16, 1.04), 0.115, 0.040, INK)
+	Cast.bevel_box(model(), p + Vector3.UP * 0.172, Vector3(1.00, 0.066, 0.97), 0.12, 0.020, Color("#a48c61"))
+	Cast.bevel_box(model(), p + Vector3.UP * 0.407, Vector3(0.95, 0.44, 0.93), 0.112, 0.034, enamel)
+	Cast.bevel_box(model(), p + Vector3.UP * 0.628, Vector3(1.02, 0.067, 0.99), 0.113, 0.021, BRASS)
+	Cast.bevel_box(model(), p + Vector3.UP * 0.715, Vector3(1.12, 0.13, 1.08), 0.134, 0.043, cap)
+	Cast.bevel_box(model(), p + Vector3(0, 0.428, 0.475), Vector3(0.45, 0.178, 0.035), 0.014, 0.010, Color("#e1c78c"))
+	for x: float in [-0.175, 0.175]:
+		oval(p + Vector3(x, 0.427, 0.502), Vector3(0.016, 0.016, 0.008), INK, 6)
+	block(p + Vector3(-0.027, 0.443, 0.497), Vector3(0.19, 0.023, 0.010), Color("#687359"))
+	block(p + Vector3(-0.042, 0.407, 0.497), Vector3(0.15, 0.012, 0.010), Color("#93835c"))
 	solid_box("ExhibitPedestal", p + Vector3.UP * 0.39, Vector3(1.08, 0.78, 1.04))
