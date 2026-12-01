@@ -3,16 +3,18 @@
 [ext_resource type="Script" path="res://actors/cargo/exhibit.gd" id="1"]
 
 [sub_resource type="PhysicsMaterial" id="PackingMaterial"]
-friction = 0.82
-bounce = 0.13
+friction = 0.84
+bounce = 0.08
 
 [node name="Exhibit" type="RigidBody3D"]
 collision_layer = 4
 collision_mask = 1
 freeze = true
 continuous_cd = true
+max_contacts_reported = 6
+contact_monitor = true
 linear_damp = 0.20
-angular_damp = 3.5
+angular_damp = 1.85
 physics_material_override = SubResource("PackingMaterial")
 script = ExtResource("1")
 
