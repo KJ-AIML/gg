@@ -4,7 +4,7 @@ Alderwick Museum is moving. Break down its ten-piece dinosaur skeleton, clear th
 
 ## Play
 
-On Windows, open **build/windows/GalleryHaul.exe**. Choose **Start shift** or press **Enter**. The portable Windows build includes the game data.
+On Windows, open **build/windows/GalleryHaul-1.1.exe**. The portable ZIP also contains the game as **GalleryHaul.exe**. Choose **Start shift** or press **Enter**.
 
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ godot --headless --fixed-fps 60 --script res://tests/porter_motion.gd
 godot --headless --fixed-fps 60 --script res://tests/loading_truck_motion.gd
 godot --headless --fixed-fps 60 --script res://tests/shift_integration.gd
 mkdir -p build/windows
-godot --headless --export-release "Windows Desktop" build/windows/GalleryHaul.exe
+godot --headless --export-release "Windows Desktop" build/windows/GalleryHaul-1.1.exe
 ```
 
 The project uses the Godot Engine and Barlow typefaces. The Windows build includes their notices. [Godot Engine](https://godotengine.org/license/) · [Barlow](https://github.com/jpt/barlow)
